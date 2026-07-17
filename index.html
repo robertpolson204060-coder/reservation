@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Бронь / Ресейл — учёт</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --bg: #15131c;
+    --bg-vignette: #1a1724;
+    --surface: #1d1b27;
+    --surface-2: #252331;
+    --border: #322f40;
+    --text: #ece9f6;
+    --text-dim: #948fa3;
+    --text-faint: #5f5b6e;
+
+    --amber: #f2a73c;
+    --amber-dim: #6b5328;
+    --teal: #46c2b5;
+    --teal-dim: #235a55;
+    --violet: #9b8cf0;
+    --violet-dim: #463d80;
+    --green: #7ed99b;
+    --red: #e2616a;
+    --red-dim: #5a2b30;
+
+    --radius: 12px;
+    --radius-sm: 8px;
+
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: radial-gradient(circle at 15% 0%, var(--bg-vignette) 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    padding: 32px 18px 64px;
+  }
+
+  ::selection{ background: var(--violet-dim); color: var(--text); }
+
+  :focus-visible{ outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 4px; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; animation: none !important; }
+  }
+
+  .wrap{ max-width: 880px; margin: 0 auto; }
+
+  /* ---------- Header ---------- */
+  header.top{
+    display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between;
+    gap: 16px; margin-bottom: 28px;
+  }
+  .title{
+    font-family: var(--font-display);
+    font-size: 28px; font-weight: 700; letter-spacing: -0.01em; margin:0;
+  }
+  .title .a{ color: var(--amber); }
+  .title .v{ color: var(--violet); }
+  .title .slash{ color: var(--text-faint); font-weight: 500; padding: 0 4px; }
+  .subtitle{ margin: 6px 0 0; color: var(--text-dim); font-size: 13px; }
+
+  .date-field{ display:flex; flex-direction:column; gap:4px; align-items:flex-end; }
+  .date-field label{ font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .06em; }
+  .date-field input{
+    background: var(--surface); border:1px solid var(--border); color: var(--text);
+    font-family: var(--font-mono); font-size: 14px; padding: 8px 12px; border-radius: var(--radius-sm);
+    width: 160px; text-align:right;
+  }
+
+  /* ---------- Cards ---------- */
+  .card{
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 22px;
+  }
+  .card-head{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .card-head h2{
+    font-family: var(--font-display); font-size: 18px; margin:0; font-weight: 600;
+    display:flex; align-items:center; gap: 10px;
+  }
+  .dot{ width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .dot.amber{ background: var(--amber); }
+  .dot.violet{ background: var(--violet); }
+
+  .head-actions{ display:flex; align-items:center; gap: 10px; }
+
+  .total-chip{
+    font-family: var(--font-mono); font-size: 13px; color: var(--green);
+    background: rgba(126,217,155,0.08); border:1px solid rgba(126,217,155,0.25);
+    padding: 4px 10px; border-radius: 999px;
+  }
+
+  /* ---------- Buttons ---------- */
+  button{ font-family: var(--font-body); cursor:pointer; border:none; }
+
+  .btn{
+    background: var(--surface-2); color: var(--text); border:1px solid var(--border);
+    padding: 8px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500;
+    display:inline-flex; align-items:center; gap:6px; transition: background .15s, border-color .15s;
+  }
+  .btn:hover{ background: #2c2a3a; }
+  .btn.primary{ background: var(--amber); color: #1a1408; border-color: var(--amber); font-weight: 600; }
+  .btn.primary:hover{ background: #f5b557; }
+  .btn.ghost{ background: transparent; }
+
+  .chip-btn{
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 1px dashed var(--text-faint); background: transparent; color: var(--text-dim);
+    font-size: 15px; line-height: 1; display:flex; align-items:center; justify-content:center;
+    flex-shrink: 0; transition: border-color .15s, color .15s;
+  }
+  .chip-btn:hover{ border-color: var(--amber); color: var(--amber); }
+
+  .icon-btn{
+    width: 30px; height: 30px; border-radius: var(--radius-sm); background: transparent;
+    color: var(--text-faint); font-size: 14px; display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; transition: background .15s, color .15s;
+  }
+  .icon-btn.danger:hover{ background: var(--red-dim); color: var(--red); }
+
+  .mini-x{
+    width:16px; height:16px; border-radius:50%; background: transparent; color: var(--text-faint);
+    font-size: 12px; line-height:1; display:flex; align-items:center; justify-content:center; margin-left:2px;
+  }
+  .mini-x:hover{ color: var(--red); }
+
+  /* ---------- Inputs ---------- */
+  .input{
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    font-family: var(--font-body); font-size: 14px; padding: 8px 10px; border-radius: var(--radius-sm);
+    width: 100%;
+  }
+  .input::placeholder{ color: var(--text-faint); }
+
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  input[type=number]{ -moz-appearance: textfield; }
+
+  /* ---------- Бронь rows ---------- */
+  .bron-head-row{
+    display:grid; grid-template-columns: 1fr 2fr 30px; gap: 10px;
+    font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .05em;
+    padding: 0 2px 8px;
+  }
+  .bron-list{ display:flex; flex-direction:column; gap: 8px; }
+  .bron-row{
+    display:grid; grid-template-columns: 1fr 2fr 30px; gap: 10px; align-items:center;
+  }
+  .name-input{ font-weight: 500; }
+
+  .groups{ display:flex; flex-wrap:wrap; gap: 6px 8px; align-items:center; }
+  .group-pair{ display:inline-flex; align-items:center; gap:1px; }
+  .stage-input{
+    width: 40px; text-align:center; font-family: var(--font-mono); font-size: 13px;
+    background: var(--surface-2); border:1px solid var(--border); border-radius: 6px; color: var(--text);
+    padding: 6px 2px;
+  }
+  .stage-input.stage1{ border-color: var(--amber-dim); }
+  .stage-input.stage1:focus{ border-color: var(--amber); }
+  .stage-input.stage2{ border-color: var(--teal-dim); }
+  .stage-input.stage2:focus{ border-color: var(--teal); }
+  .paren{ font-family: var(--font-mono); color: var(--teal); font-size: 14px; padding: 0 1px; }
+
+  /* ---------- Ресейл rows ---------- */
+  .resale-head-row{
+    display:grid; grid-template-columns: 1.4fr 0.6fr 0.8fr 30px; gap: 10px;
+    font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .05em;
+    padding: 0 2px 8px;
+  }
+  .resale-list{ display:flex; flex-direction:column; gap: 8px; }
+  .resale-row{
+    display:grid; grid-template-columns: 1.4fr 0.6fr 0.8fr 30px; gap: 10px; align-items:center;
+  }
+  .qty-input{ text-align:center; font-family: var(--font-mono); }
+
+  /* ---------- Footer totals inside card ---------- */
+  .row-total{
+    display:flex; justify-content:flex-end; margin-top: 14px; padding-top: 12px;
+    border-top: 1px dashed var(--border); font-family: var(--font-mono); font-size: 14px;
+  }
+  .row-total .label{ color: var(--text-dim); margin-right: 8px; }
+  .row-total .value{ color: var(--green); font-weight: 600; }
+
+  /* ---------- Export / notebook preview ---------- */
+  .notebook-card{ position: relative; padding-top: 30px; }
+  .notebook-card::before{
+    content:'';
+    position:absolute; top:0; left:0; right:0; height: 18px;
+    background-color: var(--surface-2);
+    background-image: radial-gradient(circle at center, var(--bg) 0 4px, transparent 4.5px);
+    background-size: 28px 18px;
+    background-position: 16px center;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  .export-controls{ display:flex; flex-wrap:wrap; gap: 10px; align-items:center; margin-bottom: 14px; }
+
+  .notebook-preview{
+    position: relative;
+    background:
+      repeating-linear-gradient(to bottom, transparent 0 27px, var(--border) 27px 28px);
+    background-position: 0 6px;
+    padding: 16px 16px 16px 46px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 28px;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 440px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+  }
+  .notebook-preview::before{
+    content:'';
+    position:absolute; top:0; bottom:0; left: 32px; width: 2px;
+    background: var(--red); opacity: .5;
+  }
+
+  .status-msg{
+    font-size: 12px; color: var(--green); opacity: 0; transition: opacity .25s;
+    margin-left: 4px;
+  }
+  .status-msg.visible{ opacity: 1; }
+
+  /* ---------- Footer ---------- */
+  .page-footer{
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 10px;
+    margin-top: 8px; color: var(--text-faint); font-size: 12px;
+  }
+  .page-footer .reset-link{
+    color: var(--text-faint); background:none; font-size: 12px; text-decoration: underline;
+    text-decoration-color: var(--text-faint);
+  }
+  .page-footer .reset-link:hover{ color: var(--red); text-decoration-color: var(--red); }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 640px){
+    .bron-head-row, .resale-head-row{ display:none; }
+    .bron-row{
+      grid-template-columns: 1fr 30px; grid-template-areas: "name del" "groups groups";
+    }
+    .bron-row .name-input{ grid-area: name; }
+    .bron-row .groups{ grid-area: groups; }
+    .bron-row .icon-btn{ grid-area: del; justify-self:end; }
+
+    .resale-row{
+      grid-template-columns: 1fr 30px; grid-template-areas: "name del" "qty type" ;
+      row-gap: 8px;
+    }
+    .resale-row input[data-role="resale-name"]{ grid-area: name; }
+    .resale-row input[data-role="resale-qty"]{ grid-area: qty; }
+    .resale-row input[data-role="resale-type"]{ grid-area: type; }
+    .resale-row .icon-btn{ grid-area: del; justify-self:end; }
+
+    header.top{ flex-direction: column; align-items:flex-start; }
+    .date-field{ align-items:flex-start; }
+    .date-field input{ text-align:left; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1 class="title"><span class="a">Бронь</span><span class="slash">/</span><span class="v">Ресейл</span></h1>
+      <p class="subtitle">Учёт клиентов, линий и ресейла — с автосохранением и выгрузкой в .txt</p>
+    </div>
+    <div class="date-field">
+      <label for="date-input">Дата</label>
+      <input type="text" id="date-input" autocomplete="off">
+    </div>
+  </header>
+
+  <!-- БРОНЬ -->
+  <section class="card">
+    <div class="card-head">
+      <h2><span class="dot amber"></span>Бронь</h2>
+      <div class="head-actions">
+        <span class="total-chip">Итог: <span id="bron-total">0</span></span>
+        <button class="btn primary" id="add-client-btn">+ Клиент</button>
+      </div>
+    </div>
+    <div class="bron-head-row">
+      <span>Клиент</span>
+      <span>Кол-во( этап )</span>
+      <span></span>
+    </div>
+    <div class="bron-list" id="bron-list"></div>
+	<datalist id="resale-types">
+      <option value="мтс"></option>
+      <option value="бил"></option>
+	  <option value="т2"></option>
+	  <option value="мега"></option>
+    </datalist>
+  </section>
+
+  <!-- РЕСЕЙЛ -->
+  <section class="card">
+    <div class="card-head">
+      <h2><span class="dot violet"></span>Ресейл</h2>
+      <div class="head-actions">
+        <span class="total-chip">Итог: <span id="resale-total">0</span></span>
+        <button class="btn primary" id="add-resale-btn">+ Клиент</button>
+      </div>
+    </div>
+    <div class="resale-head-row">
+      <span>Клиент</span>
+      <span>Кол-во</span>
+      <span>Тип</span>
+      <span></span>
+    </div>
+    <div class="resale-list" id="resale-list"></div>
+    <datalist id="resale-types">
+      <option value="бил"></option>
+      <option value="мтс"></option>
+    </datalist>
+  </section>
+
+  <!-- ЭКСПОРТ -->
+  <section class="card notebook-card">
+    <div class="card-head">
+      <h2>Экспорт</h2>
+    </div>
+    <div class="export-controls">
+      <button class="btn primary" id="download-btn">⬇ Скачать .txt</button>
+      <button class="btn" id="copy-btn">⧉ Скопировать</button>
+      <span class="status-msg" id="status-msg"></span>
+    </div>
+    <pre class="notebook-preview" id="preview"></pre>
+  </section>
+
+  <div class="page-footer">
+    <span>Данные сохраняются автоматически в этом браузере (localStorage).</span>
+    <button class="reset-link" id="reset-btn">Очистить все данные</button>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  const STORAGE_KEY = 'bron_resale_tracker_v1';
+  let idCounter = 0;
+  const uid = () => 'id' + (++idCounter) + '_' + Math.random().toString(36).slice(2, 7);
+
+  function esc(str){
+    return String(str ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  function todayStr(){
+    return new Date().toLocaleDateString('ru-RU');
+  }
+
+  function newGroup(){ return { id: uid(), s1: '', s2: '', type: '' }; }
+  function newClient(name = ''){ return { id: uid(), name, groups: [newGroup()] }; }
+  function newResaleItem(){ return { id: uid(), name: '', qty: '', type: '' }; }
+
+  function defaultState(){
+    return {
+      date: todayStr(),
+      clients: [newClient()],
+      resale: [newResaleItem()]
+    };
+  }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw){
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.clients) && Array.isArray(parsed.resale)){
+          if (parsed.clients.length === 0) parsed.clients.push(newClient());
+          if (parsed.resale.length === 0) parsed.resale.push(newResaleItem());
+          if (typeof parsed.date !== 'string') parsed.date = todayStr();
+          return parsed;
+        }
+      }
+    } catch(e){ console.warn('Не удалось прочитать сохранённые данные', e); }
+    return defaultState();
+  }
+
+  function saveState(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch(e){ console.warn('Не удалось сохранить данные', e); }
+  }
+
+  let state = loadState();
+
+  // ---------- DOM refs ----------
+  const bronListEl = document.getElementById('bron-list');
+  const resaleListEl = document.getElementById('resale-list');
+  const bronTotalEl = document.getElementById('bron-total');
+  const resaleTotalEl = document.getElementById('resale-total');
+  const previewEl = document.getElementById('preview');
+  const dateInput = document.getElementById('date-input');
+  const statusEl = document.getElementById('status-msg');
+
+  // ---------- Totals & formatting ----------
+  function bronTotal(){
+    return state.clients.reduce((sum, c) =>
+      sum + c.groups.reduce((s, g) => s + (parseInt(g.s1, 10) || 0), 0), 0);
+  }
+
+  function resaleTotal(){
+    return state.resale.reduce((s, r) => s + (parseInt(r.qty, 10) || 0), 0);
+  }
+
+  function formatClientLine(c){
+    const parts = c.groups.map(g => {
+      const s1 = String(g.s1 ?? '').trim();
+      const s2 = String(g.s2 ?? '').trim();
+      const t = String(g.type ?? '').trim(); // Берем тип
+      if (!s1 && !s2 && !t) return null;
+      let res = '';
+      if (s1 && s2) res = s1 + '(' + s2 + ')';
+      else if (s1) res = s1;
+      else if (s2) res = '(' + s2 + ')';
+      return res + (t ? (res ? ' ' : '') + t : ''); // Добавляем тип к строке
+    }).filter(Boolean);
+    return (c.name || '') + ' - ' + parts.join(' ');
+  }
+
+  function formatResaleLine(r){
+    return (r.name || '') + ' - ' + (r.qty ?? '') + ' ' + (r.type ?? '');
+  }
+
+  function buildExportText(){
+    const lines = [];
+    lines.push('Бронь ' + state.date);
+    lines.push('');
+    state.clients.forEach(c => lines.push(formatClientLine(c)));
+    lines.push('');
+    lines.push('Итог: ' + bronTotal());
+    lines.push('');
+    
+    // Фильтруем ресейл: оставляем только те, где есть хоть какое-то заполненное поле
+    const activeResale = state.resale.filter(r => 
+      String(r.name).trim() !== '' || 
+      String(r.qty).trim() !== '' || 
+      String(r.type).trim() !== ''
+    );
+
+    if (activeResale.length > 0) {
+      lines.push('Ресейл');
+      lines.push('');
+      activeResale.forEach(r => lines.push(formatResaleLine(r)));
+      lines.push('');
+      lines.push('Итог: ' + resaleTotal());
+    }
+    
+    return lines.join('\n');
+  }
+
+  // ---------- Rendering ----------
+  function groupHtml(c, g){
+    const removable = c.groups.length > 1;
+    return '' +
+      '<span class="group-pair" data-group="' + g.id + '">' +
+        '<input type="number" inputmode="numeric" min="0" class="stage-input stage1" data-role="stage1" data-client="' + c.id + '" data-group="' + g.id + '" value="' + esc(g.s1) + '" placeholder="0">' +
+        '<span class="paren">(</span>' +
+        '<input type="number" inputmode="numeric" min="0" class="stage-input stage2" data-role="stage2" data-client="' + c.id + '" data-group="' + g.id + '" value="' + esc(g.s2) + '" placeholder="0">' +
+        '<span class="paren">)</span>' +
+        // Добавлено поле типа:
+        '<input type="text" class="stage-input" style="width:50px; font-size:11px;" list="resale-types" data-role="group-type" data-client="' + c.id + '" data-group="' + g.id + '" value="' + esc(g.type || '') + '" placeholder="тип">' +
+        (removable ? '<button type="button" class="mini-x" data-action="remove-group" data-client="' + c.id + '" data-group="' + g.id + '" title="Удалить группу">×</button>' : '') +
+      '</span>';
+  }
+
+  function clientRowHtml(c){
+    return '' +
+      '<div class="bron-row" data-client="' + c.id + '">' +
+        '<input type="text" class="input name-input" data-role="client-name" data-client="' + c.id + '" value="' + esc(c.name) + '" placeholder="Имя / @ник">' +
+        '<div class="groups" data-client="' + c.id + '">' +
+          c.groups.map(g => groupHtml(c, g)).join('') +
+          '<button type="button" class="chip-btn" data-action="add-group" data-client="' + c.id + '" title="Добавить группу линий">+</button>' +
+        '</div>' +
+        '<button type="button" class="icon-btn danger" data-action="remove-client" data-client="' + c.id + '" title="Удалить клиента">✕</button>' +
+      '</div>';
+  }
+
+  function resaleRowHtml(r){
+    return '' +
+      '<div class="resale-row" data-id="' + r.id + '">' +
+        '<input type="text" class="input" data-role="resale-name" data-id="' + r.id + '" value="' + esc(r.name) + '" placeholder="Клиент / ник">' +
+        '<input type="number" inputmode="numeric" min="0" class="input qty-input" data-role="resale-qty" data-id="' + r.id + '" value="' + esc(r.qty) + '" placeholder="0">' +
+        '<input type="text" class="input" list="resale-types" data-role="resale-type" data-id="' + r.id + '" value="' + esc(r.type) + '" placeholder="Тип">' +
+        '<button type="button" class="icon-btn danger" data-action="remove-resale" data-id="' + r.id + '" title="Удалить позицию">✕</button>' +
+      '</div>';
+  }
+
+  function renderBron(){
+    bronListEl.innerHTML = state.clients.map(clientRowHtml).join('');
+  }
+
+  function renderResale(){
+    resaleListEl.innerHTML = state.resale.map(resaleRowHtml).join('');
+  }
+
+  function renderTotals(){
+    bronTotalEl.textContent = bronTotal();
+    resaleTotalEl.textContent = resaleTotal();
+  }
+
+  function renderPreview(){
+    previewEl.textContent = buildExportText();
+  }
+
+  function renderAll(){
+    dateInput.value = state.date;
+    renderBron();
+    renderResale();
+    renderTotals();
+    renderPreview();
+  }
+
+  // ---------- Events: Бронь ----------
+  bronListEl.addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset.role === 'client-name'){
+      const c = state.clients.find(c => c.id === t.dataset.client);
+      if (c){ c.name = t.value; saveState(); renderPreview(); }
+    } else if (t.dataset.role === 'stage1' || t.dataset.role === 'stage2' || t.dataset.role === 'group-type'){
+      const c = state.clients.find(c => c.id === t.dataset.client);
+      if (!c) return;
+      const g = c.groups.find(g => g.id === t.dataset.group);
+      if (!g) return;
+      if (t.dataset.role === 'stage1') g.s1 = t.value; 
+      else if (t.dataset.role === 'stage2') g.s2 = t.value;
+      else if (t.dataset.role === 'group-type') g.type = t.value; // Сохранение типа
+      saveState(); renderTotals(); renderPreview();
+    }
+  });
+
+  bronListEl.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    if (action === 'add-group'){
+      const c = state.clients.find(c => c.id === btn.dataset.client);
+      if (c){ c.groups.push(newGroup()); saveState(); renderBron(); renderPreview(); }
+    } else if (action === 'remove-group'){
+      const c = state.clients.find(c => c.id === btn.dataset.client);
+      if (c){
+        c.groups = c.groups.filter(g => g.id !== btn.dataset.group);
+        if (c.groups.length === 0) c.groups.push(newGroup());
+        saveState(); renderBron(); renderTotals(); renderPreview();
+      }
+    } else if (action === 'remove-client'){
+      state.clients = state.clients.filter(c => c.id !== btn.dataset.client);
+      if (state.clients.length === 0) state.clients.push(newClient());
+      saveState(); renderBron(); renderTotals(); renderPreview();
+    }
+  });
+
+  document.getElementById('add-client-btn').addEventListener('click', () => {
+    state.clients.push(newClient());
+    saveState(); renderBron(); renderTotals(); renderPreview();
+  });
+
+  // ---------- Events: Ресейл ----------
+  resaleListEl.addEventListener('input', e => {
+    const t = e.target;
+    const r = state.resale.find(r => r.id === t.dataset.id);
+    if (!r) return;
+    if (t.dataset.role === 'resale-name') r.name = t.value;
+    else if (t.dataset.role === 'resale-qty') r.qty = t.value;
+    else if (t.dataset.role === 'resale-type') r.type = t.value;
+    saveState(); renderTotals(); renderPreview();
+  });
+
+  resaleListEl.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-action="remove-resale"]');
+    if (!btn) return;
+    state.resale = state.resale.filter(r => r.id !== btn.dataset.id);
+    if (state.resale.length === 0) state.resale.push(newResaleItem());
+    saveState(); renderResale(); renderTotals(); renderPreview();
+  });
+
+  document.getElementById('add-resale-btn').addEventListener('click', () => {
+    state.resale.push(newResaleItem());
+    saveState(); renderResale(); renderTotals(); renderPreview();
+  });
+
+  // ---------- Date ----------
+  dateInput.addEventListener('input', () => {
+    state.date = dateInput.value;
+    saveState(); renderPreview();
+  });
+
+  // ---------- Export ----------
+  let statusTimeout;
+  function showStatus(msg){
+    statusEl.textContent = msg;
+    statusEl.classList.add('visible');
+    clearTimeout(statusTimeout);
+    statusTimeout = setTimeout(() => statusEl.classList.remove('visible'), 2200);
+  }
+
+  document.getElementById('download-btn').addEventListener('click', () => {
+    const text = buildExportText();
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeDate = (state.date || 'без_даты').replace(/[\\/:*?"<>|]/g, '-');
+    a.href = url;
+    a.download = 'Бронь ' + safeDate + '.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showStatus('Файл скачан');
+  });
+
+  document.getElementById('copy-btn').addEventListener('click', async () => {
+    const text = buildExportText();
+    try{
+      await navigator.clipboard.writeText(text);
+      showStatus('Скопировано в буфер обмена');
+    } catch(e){
+      showStatus('Не удалось скопировать — выделите текст вручную');
+    }
+  });
+
+  // ---------- Reset ----------
+  document.getElementById('reset-btn').addEventListener('click', () => {
+    if (confirm('Удалить все сохранённые данные? Это действие нельзя отменить.')){
+      state = defaultState();
+      saveState();
+      renderAll();
+    }
+  });
+
+  // ---------- Init ----------
+  renderAll();
+})();
+</script>
+</body>
+</html>
